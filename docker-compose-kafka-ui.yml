@@ -1,0 +1,19 @@
+# Docker Compose dedicado: Servidor Kafka-UI para administracion de brokers y topicos
+services:
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: eft-kafka-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:29092,kafka2:29093,kafka3:29094
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper1:2181,zookeeper2:2181,zookeeper3:2181
+      DYNAMIC_CONFIG_ENABLED: "true"
+    networks:
+      - cloud-net
+
+networks:
+  cloud-net:
+    name: cloud-net
+    external: true

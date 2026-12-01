@@ -1,0 +1,38 @@
+# Docker Compose dedicado: Cluster RabbitMQ de 2 Nodos (EFT DSY1107)
+services:
+  rabbitmq1:
+    image: rabbitmq:4.2-management
+    container_name: rabbitmq1
+    hostname: rabbitmq1
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "SECRET_COOKIE_DUOC_CLOUD"
+      RABBITMQ_DEFAULT_USER: "guest"
+      RABBITMQ_DEFAULT_PASS: "guest"
+      RABBITMQ_NODENAME: "rabbit@rabbitmq1"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - cloud-net
+
+  rabbitmq2:
+    image: rabbitmq:4.2-management
+    container_name: rabbitmq2
+    hostname: rabbitmq2
+    environment:
+      RABBITMQ_ERLANG_COOKIE: "SECRET_COOKIE_DUOC_CLOUD"
+      RABBITMQ_DEFAULT_USER: "guest"
+      RABBITMQ_DEFAULT_PASS: "guest"
+      RABBITMQ_NODENAME: "rabbit@rabbitmq2"
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    depends_on:
+      - rabbitmq1
+    networks:
+      - cloud-net
+
+networks:
+  cloud-net:
+    name: cloud-net
+    driver: bridge

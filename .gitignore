@@ -1,0 +1,30 @@
+# Binarios y carpetas de compilacion Java/Maven
+target/
+*.class
+*.jar
+*.war
+
+# Frontend React / Vite
+node_modules/
+dist/
+.vite/
+
+# Logs, llaves privadas y archivos temporales
+*.log
+*.tmp
+*.pem
+*.zip
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Python cache
+__pycache__/
+*.pyc

@@ -1,0 +1,159 @@
+openapi: 3.0.1
+info:
+  title: Pedidos360 Cloud Native API Manager (AWS API Gateway)
+  description: >
+    Especificacion OpenAPI 3.0 para Amazon API Gateway (HTTP API v2) integrando
+    autenticacion JWT con AWS Cognito User Pool (IDaaS) y enrutamiento hacia todos
+    los endpoints del backend Spring Boot desplegado en AWS EC2.
+  version: "1.0.0-EFT"
+
+servers:
+  - url: https://{apiId}.execute-api.us-east-1.amazonaws.com/prod
+    description: Instancia de API Manager en Amazon API Gateway (us-east-1)
+
+x-amazon-apigateway-cors:
+  allowOrigins:
+    - "*"
+  allowHeaders:
+    - "Authorization"
+    - "Content-Type"
+    - "X-Requested-With"
+  allowMethods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "DELETE"
+    - "OPTIONS"
+  maxAge: 3600
+
+components:
+  securitySchemes:
+    CognitoJwtAuthorizer:
+      type: oauth2
+      flows: {}
+      x-amazon-apigateway-authorizer:
+        type: jwt
+        identitySource: "$request.header.Authorization"
+        jwtConfiguration:
+          issuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_4Rgib1wIK"
+          audience:
+            - "24a5q70v6ns1tsqv3trttuv63g"
+
+paths:
+  /api/public/health:
+    get:
+      summary: Verifica estado de salud del sistema Cloud Native
+      responses:
+        "200":
+          description: Servicio operativo
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://34.203.212.217:8080/api/public/health"
+        payloadFormatVersion: "1.0"
+
+  /api/public/observabilidad:
+    get:
+      summary: Metricas en vivo de BD Cloud, RabbitMQ DLQ y Apache Kafka
+      responses:
+        "200":
+          description: Resumen de observabilidad
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://34.203.212.217:8080/api/public/observabilidad"
+        payloadFormatVersion: "1.0"
+
+  /api/pedidos:
+    get:
+      summary: Listar todos los pedidos (Requiere JWT Cognito valido)
+      security:
+        - CognitoJwtAuthorizer: []
+      responses:
+        "200":
+          description: Lista de pedidos desde BD Cloud
+        "401":
+          description: Token JWT ausente o invalido rechazado por API Manager
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://34.203.212.217:8080/api/pedidos"
+        payloadFormatVersion: "1.0"
+
+    post:
+      summary: Crear pedido (BD Cloud + RabbitMQ + SQS + Kafka) - Requiere JWT
+      security:
+        - CognitoJwtAuthorizer: []
+      responses:
+        "201":
+          description: Pedido creado y distribuido
+        "401":
+          description: Token JWT invalido
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: POST
+        uri: "http://34.203.212.217:8080/api/pedidos"
+        payloadFormatVersion: "1.0"
+
+  /api/pedidos/{id}:
+    get:
+      summary: Obtener pedido por ID (Requiere JWT)
+      security:
+        - CognitoJwtAuthorizer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pedido encontrado
+        "401":
+          description: No autorizado
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: GET
+        uri: "http://34.203.212.217:8080/api/pedidos/{id}"
+        payloadFormatVersion: "1.0"
+
+    delete:
+      summary: Eliminar pedido por ID (Requiere JWT)
+      security:
+        - CognitoJwtAuthorizer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pedido eliminado
+        "401":
+          description: No autorizado
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: DELETE
+        uri: "http://34.203.212.217:8080/api/pedidos/{id}"
+        payloadFormatVersion: "1.0"
+
+  /api/pedidos/{id}/estado:
+    put:
+      summary: Actualizar estado de pedido y emitir evento Kafka (Requiere JWT)
+      security:
+        - CognitoJwtAuthorizer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Estado actualizado
+      x-amazon-apigateway-integration:
+        type: http_proxy
+        httpMethod: PUT
+        uri: "http://34.203.212.217:8080/api/pedidos/{id}/estado"
+        payloadFormatVersion: "1.0"
